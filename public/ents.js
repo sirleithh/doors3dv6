@@ -158,44 +158,49 @@ function mkLurker() {
 
 // ---------- asansör kabini (z: 0 .. 2.7, oda 0'ın arkasında) ----------
 function buildElevator() {
-  const g = new THREE.Group();
-  flat(g, -1.1, 0, 1.1, 2.7, 0, M.marble, 2); flat(g, -1.1, 0, 1.1, 2.7, 2.6, M.metal, 2); bx(g, .9, .03, .9, M.shade, 0, 2.56, 1.4);
-  bx(g, .2, 2.72, 2.4, M.woodD, -1.2, 0, 1.5); bx(g, .2, 2.72, 2.4, M.woodD, 1.2, 0, 1.5); bx(g, 2.6, 2.72, .2, M.woodD, 0, 0, 2.8); bx(g, 2.6, .1, 2.9, M.woodD, 0, 2.62, 1.35);
-  bx(g, 1.9, .05, .06, M.brass, 0, .95, 2.66);
-  const backWall = g.children[g.children.length - 3];
-
-  // ---- ayna (arka duvarda, düzlemsel yansıma): sahte metal panele geri düşer
-  const MZ = 2.69, MW = 1.5, MH = 1.7, MY = .62; let mirror = null;
-  bx(g, MW + .2, .08, .03, M.brass, 0, MY - .08, MZ - .005); bx(g, MW + .2, .08, .03, M.brass, 0, MY + MH, MZ - .005); [-1, 1].forEach(sd => bx(g, .08, MH, .03, M.brass, sd * (MW / 2 + .06), MY, MZ - .005));
-  try {
-    const rt = new THREE.WebGLRenderTarget(512, 512, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }), vc = new THREE.PerspectiveCamera(), tm = new THREE.Matrix4();
-    const mat = new THREE.ShaderMaterial({ uniforms: { tDiffuse: { value: rt.texture }, tm: { value: tm } }, fog: false,
-      vertexShader: 'uniform mat4 tm; varying vec4 vUv; void main(){ vUv = tm * vec4(position,1.0); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-      fragmentShader: 'uniform sampler2D tDiffuse; varying vec4 vUv; void main(){ vec4 c = texture2DProj(tDiffuse, vUv); gl_FragColor = vec4(c.rgb * vec3(.92,.95,1.0), 1.0); #include <encodings_fragment> }' });
-    const mm = new THREE.Mesh(new THREE.PlaneGeometry(MW, MH), mat); mm.position.set(0, MY + MH / 2, MZ - .001); mm.rotation.y = Math.PI; g.add(mm);
-    const mpos = new THREE.Vector3(), tgt = new THREE.Vector3(), up = new THREE.Vector3(), dir = new THREE.Vector3();
-    mirror = { mesh: mm, z: MZ, render(rend, scene, cam, self) {
-      cam.getWorldPosition(mpos); if (mpos.z > MZ || mpos.z < -.5 || Math.abs(mpos.x) > 1.3) return;       // sadece kabin içindeyken
-      cam.getWorldDirection(dir);
-      if (dir.z < .05) return;                                                                          // aynaya doğru bakmıyorsa çizme
-      vc.position.set(mpos.x, mpos.y, 2 * MZ - mpos.z); tgt.copy(mpos).add(dir); tgt.z = 2 * MZ - tgt.z; up.set(0, 1, 0);
-      vc.up.copy(up); vc.fov = cam.fov; vc.aspect = 1; vc.near = .05; vc.far = 60; vc.lookAt(tgt); vc.updateProjectionMatrix(); vc.updateMatrixWorld();
-      tm.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1); tm.multiply(vc.projectionMatrix); tm.multiply(vc.matrixWorldInverse); tm.multiply(mm.matrixWorld);
-      const vis = mm.visible, bw = backWall.visible; mm.visible = false; backWall.visible = false; if (self) self.group.visible = true;
-      const o = rend.getRenderTarget(); rend.setRenderTarget(rt); rend.clear(); rend.render(scene, vc); rend.setRenderTarget(o);
-      mm.visible = vis; backWall.visible = bw; if (self) self.group.visible = false;
-    } };
-  } catch (e) { bx(g, MW, MH, .02, M.metal, 0, MY, MZ - .01); }
+  const g = new THREE.Group(), MZ = 2.7, MW = 1.5, MH = 1.7, MY = .62;
+  // kabin gövdesi (gerçek ve yansıma için ortak). Yan duvarlar z=.12'den başlar (lobi duvarıyla çakışmaz, aralık kalmaz)
+  const cabin = p => {
+    flat(p, -1.1, 0, 1.1, MZ, 0, M.marble, 2); flat(p, -1.1, 0, 1.1, MZ, 2.6, M.metal, 2); bx(p, .9, .03, .9, M.shade, 0, 2.56, 1.4);
+    bx(p, .2, 2.72, MZ - .12, M.woodD, -1.2, 0, (MZ + .12) / 2); bx(p, .2, 2.72, MZ - .12, M.woodD, 1.2, 0, (MZ + .12) / 2); bx(p, 2.6, .1, 2.9, M.woodD, 0, 2.62, 1.35);
+    bx(p, 1.9, .05, .06, M.brass, 0, .95, MZ - .04);
+  };
+  cabin(g);
+  // arka duvar: ortası ayna penceresi (arkasında yansıyan kabin var)
+  const bwx = (MW / 2 + .55), T = .04, zc = MZ + T / 2;
+  bx(g, bwx - MW / 2, 2.72, T, M.woodD, -(MW / 2 + bwx) / 2, 0, zc); bx(g, bwx - MW / 2, 2.72, T, M.woodD, (MW / 2 + bwx) / 2, 0, zc);
+  bx(g, MW, MY, T, M.woodD, 0, 0, zc); bx(g, MW, 2.72 - MY - MH, T, M.woodD, 0, MY + MH, zc);
+  bx(g, MW + .16, .08, .03, M.brass, 0, MY - .08, MZ - .02); bx(g, MW + .16, .08, .03, M.brass, 0, MY + MH, MZ - .02); [-1, 1].forEach(sd => bx(g, .08, MH, .03, M.brass, sd * (MW / 2 + .04), MY, MZ - .02));
+  // yansıyan kabin: z=MZ düzlemine göre ayna (scale.z=-1)
+  const rg = new THREE.Group(); rg.position.z = 2 * MZ; rg.scale.z = -1; g.add(rg); cabin(rg);
+  { const dk = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.55), new THREE.MeshBasicMaterial({ color: 0x1c140e, side: THREE.DoubleSide })); dk.position.set(0, 1.28, .05); rg.add(dk); }
+  const rdl = new THREE.Group(), rdr = new THREE.Group(); rg.add(rdl, rdr);
+  [rdl, rdr].forEach((d, i) => { bx(d, 1.06, 2.5, .06, M.metal, 0, 0, 0); bx(d, .02, 2.2, .08, M.black, i ? -.52 : .52, .1, 0); d.position.set(i ? .55 : -.55, 0, .21); });
+  const ra = new Map(); let mirror = null;
+  const refl = (key, cfg, x, y, z, ry, crouch, show, dt) => {
+    let e = ra.get(key); const ck = JSON.stringify(cfg);
+    if (e && e.ck !== ck) { rg.remove(e.h.group); ra.delete(key); e = null; }
+    if (!show) { if (e) e.h.group.visible = false; return; }
+    if (!e) { const h = mkHuman('', cfg, true); rg.add(h.group); e = { h, ck }; ra.set(key, e); }
+    e.h.group.visible = true; e.h.group.position.set(x, y, z); e.h.group.rotation.y = ry; e.h.setCrouch(crouch); e.h.update(dt, 0);
+  };
+  mirror = { render() {}, reflect(pl, yaw, cfg, list, dt) {
+    const inside = (x, z) => Math.abs(x) < 1.15 && z > .05 && z < MZ - .05;
+    refl('self', cfg, pl.x, pl.y, pl.z, yaw + Math.PI, (pl.crouch || 0) > .5, inside(pl.x, pl.z) && !pl.spec, dt);
+    const seen = new Set(['self']);
+    list.forEach(it => { const g2 = it.av.group; seen.add(it.k); refl(it.k, it.av.av, g2.position.x, g2.position.y, g2.position.z, g2.rotation.y, false, g2.visible && inside(g2.position.x, g2.position.z), dt); });
+    [...ra.keys()].forEach(k => { if (!seen.has(k)) { rg.remove(ra.get(k).h.group); ra.delete(k); } });
+  } };
   const c = Gfx.cv(128, 64), x = c.getContext('2d'), tx = new THREE.CanvasTexture(c); tx.encoding = THREE.sRGBEncoding;
   const disp = new THREE.Mesh(new THREE.PlaneGeometry(.4, .2), new THREE.MeshBasicMaterial({ map: tx })); disp.position.set(-1.095, 1.9, 1.1); disp.rotation.y = Math.PI / 2; g.add(disp);
   for (let i = 0; i < 6; i++) { const b = cyl(g, .03, .03, .02, M.brass, -1.09, 1.3 + (i % 3) * .1, .9 + Math.floor(i / 3) * .15, 10); b.rotation.z = Math.PI / 2; }
   const dl = new THREE.Group(), dr = new THREE.Group(); g.add(dl, dr);
-  bx(dl, 1.1, 2.5, .06, M.metal, 0, 0, 0); bx(dr, 1.1, 2.5, .06, M.metal, 0, 0, 0); bx(dl, .02, 2.2, .08, M.black, .54, .1, 0); bx(dr, .02, 2.2, .08, M.black, -.54, .1, 0);
+  bx(dl, 1.06, 2.5, .06, M.metal, 0, 0, 0); bx(dr, 1.06, 2.5, .06, M.metal, 0, 0, 0); bx(dl, .02, 2.2, .08, M.black, .52, .1, 0); bx(dr, .02, 2.2, .08, M.black, -.52, .1, 0);
   dl.position.set(-.55, 0, .21); dr.position.set(.55, 0, .21);
   function setNumber(txt) { x.fillStyle = '#100800'; x.fillRect(0, 0, 128, 64); x.fillStyle = '#ffb040'; x.font = 'bold 44px monospace'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, 64, 34); tx.needsUpdate = true; }
   setNumber('G');
   let open = 0;
-  return { group: g, mirror, light: { x: 0, y: 2.3, z: 1.4, c: 0xffe0b0, i: .9, d: 7 }, setNumber, get open() { return open; }, setOpen(t) { open = Math.max(0, Math.min(1, t)); dl.position.x = -.55 - 1.08 * open; dr.position.x = .55 + 1.08 * open; } };
+  return { group: g, mirror, light: { x: 0, y: 2.3, z: 1.4, c: 0xffe0b0, i: .9, d: 7 }, setNumber, get open() { return open; }, setOpen(t) { open = Math.max(0, Math.min(1, t)); dl.position.x = -.55 - 1.08 * open; dr.position.x = .55 + 1.08 * open; rdl.position.x = dl.position.x; rdr.position.x = dr.position.x; } };
 }
 return { AV, mkEyes, mkRush, mkSeek, mkAvatar, mkHuman, mkFigure, mkLurker, buildElevator };
 })();

@@ -212,7 +212,7 @@ function genNormal(n, salt) {
     p.solids.push(Object.assign({ lvl: 1 }, rcx(xw - .06, xw + .06, zd - 1.2, zd + 1.2)));
     // mahzen çevresi (alt kat)
     p.solids.push({ x0: fx0 - .3, x1: fx1 + .3, z0: a, z1: a + .3, lvl: 1 }, { x0: fx0 - .3, x1: fx1 + .3, z0: b - .3, z1: b, lvl: 1 }, { x0: fx0 - .3, x1: fx0, z0: b, z1: a, lvl: 1 }, { x0: fx1, x1: fx1 + .3, z0: b, z1: a, lvl: 1 });
-    const exitR = rcx(X(UA) - s * 1.6, X(UL + T) + s * 1.6, zB - 3, zB + 1.2);
+    const exitR = rcx(X(UA) - s * 1.6, X(UL + T) + s * 1.6, zB - 3.2, zd + 1.4);
     const rows = 5, gapW = 5;
     for (let i = 0; i < rows; i++) {
       const z = b + D * (i + 1) / (rows + 1) + (R() - .5) * 1.4, fromLeft = (i + (R() < .3 ? 1 : 0)) % 2 === 0, len = CW - gapW - R() * 2.5;

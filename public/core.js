@@ -107,12 +107,13 @@ G.initRain = () => {
   G.moon = new THREE.DirectionalLight(0x7f9bd0, 0); G.moon.position.set(-20, 40, -30); G.scene.add(G.moon);
   G.flash = { t: 0, next: 8 + Math.random() * 14 };
 };
-G.updateRain = (dt, outdoors) => {
+G.updateRain = (dt, outdoors, clips) => {
   const r = G.rain; if (!r) return; r.on = outdoors; r.m.visible = outdoors;
   const cx = G.pl.x, cz = G.pl.z, p = r.pos;
   if (outdoors) for (let i = 0; i < r.N; i++) {
     const k = i * 6; let y = p[k + 1] - r.vel[i] * dt; const dx = -.9 * dt;
     if (y < 0) { y += 16; p[k] = cx + (Math.random() - .5) * 36; p[k + 2] = cz + (Math.random() - .5) * 36; } else p[k] += dx;
+    if (clips) for (let tries = 0; tries < 6; tries++) { let hit = false; for (const q of clips) if (p[k] > q[0] && p[k] < q[1] && p[k + 2] > q[2] && p[k + 2] < q[3] && y < q[4]) { hit = true; break; } if (!hit) break; p[k] = cx + (Math.random() - .5) * 36; p[k + 2] = cz + (Math.random() - .5) * 36; }
     p[k + 1] = y; p[k + 3] = p[k] - .03; p[k + 4] = y + .55; p[k + 5] = p[k + 2] + .02;
   }
   if (outdoors) r.m.geometry.attributes.position.needsUpdate = true;
@@ -205,6 +206,6 @@ G.time = 0; let last = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(.05, (now - last) / 1000); last = now; G.time += dt;
-  if (G.rend && G.tick) { G.tick(dt); if (G.elev && G.elev.mirror) { try { if (G.selfAv) { G.selfAv.group.position.set(G.pl.x, G.pl.y, G.pl.z); G.selfAv.group.rotation.y = G.yaw + Math.PI; G.selfAv.setCrouch((G.pl.crouch || 0) > .5); G.selfAv.update(dt, G.pitch); } G.elev.mirror.render(G.rend, G.scene, G.cam, G.selfAv); } catch (e) { G.elev.mirror = null; } } G.rend.render(G.scene, G.cam); }
+  if (G.rend && G.tick) { G.tick(dt); if (G.elev && G.elev.mirror) { try { G.elev.mirror.reflect(G.pl, G.yaw, G.av, G.reflectList ? G.reflectList() : [], dt); } catch (e) {} } G.rend.render(G.scene, G.cam); }
 }
 requestAnimationFrame(frame);

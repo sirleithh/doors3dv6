@@ -141,7 +141,7 @@ function drawKeys() {
     b.onclick = () => { b.textContent = '…tuşa bas'; G.rebind = code => { G.rebind = null; if (code !== 'Escape') { G.S.binds[a] = code; G.saveS(); } drawKeys(); }; }; d.appendChild(b); box.appendChild(d); }
 }
 function showPause() {
-  SL.forEach(([id, key, vid, fmt]) => { $(id).value = G.S[key]; $(vid).textContent = fmt(G.S[key]); }); $('sGfx').value = G.S.gfx; drawKeys();
+  SL.forEach(([id, key, vid, fmt]) => { $(id).value = G.S[key]; $(vid).textContent = fmt(G.S[key]); }); $('sGfx').value = G.S.gfx; drawKeys(); G.voiceUI && G.voiceUI();
   $('pause').style.display = 'flex'; G.paused = true;
 }
 function hidePause() { $('pause').style.display = 'none'; G.paused = false; G.rebind = null; }
@@ -188,6 +188,7 @@ function hud(dt) {
   if (h !== lastCount) { $('team').innerHTML = h; lastCount = h; }
   if (Pl.dead && Pl.spec) { const t = G.spec && remotes.get(G.spec.i); $('spec').textContent = t ? 'İZLİYORSUN: ' + t.name + '  ·  E / ← →: sonraki oyuncu' : 'Herkes öldü…'; }
 }
+G.reflectList = () => { const a = []; lob.forEach((v, k) => a.push({ k: 'l' + k, av: v.av })); remotes.forEach((v, k) => a.push({ k: 'r' + k, av: v.av })); return a; };
 G.rainNear = R => { if (!R || !R.plan.windows || !R.plan.windows.length) return 0; let m = 99; R.plan.windows.forEach(q => { const wx = q.side * R.plan.W / 2, d = Math.hypot(Pl.x - wx, Pl.z - q.z); if (d < m) m = d; }); return m > 6 ? 0 : (1 - m / 6) * .55 * (Pl.lvl === 1 ? 0 : 1); };
 G.tick = dt => {
   const mode = G.mode; if (mode === 'title') return;
@@ -213,7 +214,7 @@ G.tick = dt => {
   }
   const R = G.room(), dark = !!(R && (R.plan.dark || R.plan.kind === 'seek')) || Pl.lvl === 1;
   const out = !!(R && R.outdoor && Pl.z < R.plan.zF + .8 && Pl.lvl === 0);
-  G.setAtmos(dark && !out, out); G.updateRain(dt, out); Snd.setRain(out ? 1 : G.rainNear(R));
+  G.setAtmos(dark && !out, out); G.updateRain(dt, out, out && R.plan.kind === 'hotel' ? [[-7.8, 7.8, -18.6, 1.5, 20], [-1.9, 1.9, -20.3, -18, 20]] : null); Snd.setRain(out ? 1 : G.rainNear(R));
   G.updateLights(dt, G.flicker); G.camUpdate(dt); lobT -= dt; if (mode === 'hotel' && lobT <= 0) { lobT = .1; G.send({ t: 'lpos', x: +Pl.x.toFixed(2), z: +Pl.z.toFixed(2), yaw: +G.yaw.toFixed(2) }); }
   updLobby(dt);
   // etkileşim ipucu

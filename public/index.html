@@ -13,7 +13,7 @@ button:hover{background:linear-gradient(#5e4229,#35250f)}
 button.sel{border-color:#e9c46a;box-shadow:0 0 10px rgba(233,196,106,.4)}
 input[type=text]{background:#120c07;color:#fff;border:1px solid #8a6a3d;border-radius:5px;padding:10px;font-size:17px;text-align:center;font-family:inherit;user-select:text}
 input[type=range]{width:180px;accent-color:#c9a24a}
-select{background:#120c07;color:#fff;border:1px solid #8a6a3d;border-radius:4px;padding:6px;font-family:inherit;font-size:14px}
+#pause select{max-width:240px}select{background:#120c07;color:#fff;border:1px solid #8a6a3d;border-radius:4px;padding:6px;font-family:inherit;font-size:14px}
 .ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;text-align:center}
 #title{z-index:50;background:radial-gradient(ellipse at 50% 25%,#2a1a0e,#050302 72%);overflow:auto;display:flex}
 #title .in{max-width:600px;padding:24px;margin:auto}
@@ -78,8 +78,11 @@ h1{letter-spacing:16px;font-weight:700;margin:0 0 4px;color:#e9c46a;font-size:54
 #avp{display:flex;gap:14px;align-items:flex-start;justify-content:center;flex-wrap:wrap;margin:14px 0 4px;text-align:left}
 #avCv{width:200px;height:260px;background:radial-gradient(ellipse at 50% 30%,#3a2a1a,#0c0705);border:1px solid #8a6a3d;border-radius:6px}
 #avOpt{font-size:13px}#avOpt .r{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:3px 0;min-width:230px}
-#avOpt button{padding:2px 9px;margin:0;font-size:14px}#avOpt .n{min-width:92px;text-align:center}
-#avPre{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;margin-top:8px}#avPre button{padding:4px 0;margin:0;font-size:12px}
+#avOpt{width:250px;max-height:260px;overflow-y:auto}#avOpt .cb{display:flex;justify-content:space-between;align-items:center;width:100%;margin:3px 0;padding:6px 12px;font-size:14px}#avOpt .n{opacity:.85;font-size:13px}
+#avOpt .ch{display:flex;align-items:center;gap:12px;margin-bottom:6px}#avOpt .ch button{padding:3px 10px;margin:0;font-size:13px}#avOpt .ch b{color:#e9c46a;font-size:15px}
+.cg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.cg.sw{grid-template-columns:repeat(4,1fr)}
+.ci{margin:0;padding:4px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px}.ci canvas{width:64px;height:64px;border-radius:4px;background:radial-gradient(#3a2a1a,#120a06)}
+.ci i{display:block;width:34px;height:34px;border-radius:50%;border:2px solid #0006}.ci.on{border-color:#e9c46a;box-shadow:0 0 8px #e9c46a88}
 </style>
 </head>
 <body>
@@ -101,7 +104,6 @@ h1{letter-spacing:16px;font-weight:700;margin:0 0 4px;color:#e9c46a;font-size:54
   <div class="tag">Otelin karanlık odalarında 1–4 kişilik hayatta kalma.<br>Asansörle in, 50. kapıya (kütüphane) ulaş.</div>
   <div><input type="text" id="inName" maxlength="14" placeholder="İsmin" autocomplete="off"></div>
   <div id="avp"><canvas id="avCv" width="400" height="520"></canvas><div id="avOpt"></div></div>
-  <div id="avPre"></div>
   <div><button id="bRnd">🎲 Rastgele</button><button id="bStart">Otele gir</button></div>
   <div class="help">
     <b>Kontroller</b> — W A S D: yürü · C: çömel (sessiz, durarak da olur) · Enter: yazılı sohbet · V: sesli sohbet (yakındakiler duyar) · 1: eşya (anahtar) · FARE: bak · E: etkileşim (kapılar kendiliğinden açılır) · ESC: ayarlar (ses, müzik, hassasiyet, grafik, tuş atama)<br>
@@ -130,6 +132,13 @@ h1{letter-spacing:16px;font-weight:700;margin:0 0 4px;color:#e9c46a;font-size:54
   <div class="row"><span>Ana ses</span><input type="range" id="sMaster" min="0" max="1" step="0.01"><span class="v" id="vMaster"></span></div>
   <div class="row"><span>Efekt sesi</span><input type="range" id="sSfx" min="0" max="1" step="0.01"><span class="v" id="vSfx"></span></div>
   <div class="row"><span>Müzik sesi</span><input type="range" id="sMusic" min="0" max="1" step="0.01"><span class="v" id="vMusic"></span></div>
+  <div class="sec">SESLİ SOHBET</div>
+  <div class="row"><span>Mikrofon</span><select id="vIn"></select></div>
+  <div class="row"><span>Hoparlör / kulaklık</span><select id="vOut"></select></div>
+  <div class="row"><span>Mikrofon ses seviyesi</span><input type="range" id="vMic" min="0" max="2" step="0.05"><span class="v" id="vMicV"></span></div>
+  <div class="row"><span>Gelen ses seviyesi</span><input type="range" id="vVol" min="0" max="2" step="0.05"><span class="v" id="vVolV"></span></div>
+  <div class="row"><span>Cihaz listesi boşsa</span><button id="vRef" style="margin:0;padding:5px 10px;font-size:13px">İzin ver / yenile</button></div>
+  <div id="vPeers"></div>
   <div class="sec">GÖRÜNTÜ VE KONTROL</div>
   <div class="row"><span>Fare hassasiyeti</span><input type="range" id="sSens" min="0.3" max="2.5" step="0.05"><span class="v" id="vSens"></span></div>
   <div class="row"><span>Parlaklık</span><input type="range" id="sExpo" min="0.6" max="2.2" step="0.05"><span class="v" id="vExpo"></span></div>
