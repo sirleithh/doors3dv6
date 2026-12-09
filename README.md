@@ -58,3 +58,10 @@ ESC menüsünde: ana ses, efekt sesi, müzik sesi, fare hassasiyeti, parlaklık,
 - Lobi camları ve asansör çevresi (tuğla) düzeltildi; dış alan: geniş çimen, göl, tepe halkası, iskele ucu.
 - Mahzen: kapıdan düz girip L şeklinde inen merdiven; tabela yazısı sığdırılır.
 - Halı üstünde halı yürüme sesi; çim yürüme sesi.
+
+## v5.2
+- Başlık ekranı: numaralı hazır karakterler kaldırıldı; Saç/Sakal/Şapka/Gözlük/Ten/Saç rengi/Gömlek/Pantolon düğmeleri → tıklayınca resimli katalog.
+- Yağmur artık otelin içine yağmıyor (bina ve saçak alanı kesiliyor).
+- Asansör: kenar boşluğu/z-fighting giderildi; ayna artık gerçek yansıyan kabin (kendini ve yanındakileri gösterir).
+- Mahzen merdiveni: ön/alt kısımda kolon ve bölme duvarı çıkmaz (60 tohum x tüm mahzenlerde yürüme testi).
+- Sesli sohbet ayarları (ESC): mikrofon/hoparlör cihazı seçimi, mikrofon ve gelen ses seviyesi, kişi başına ses seviyesi.
